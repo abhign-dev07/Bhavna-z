@@ -1,0 +1,1 @@
+export default function NotFound(){return <section className="section empty"><h1>Page unavailable</h1><p>Browse the catalogue to find a garment or collection.</p><a className="button" href="/shop">Shop all garments</a></section>}

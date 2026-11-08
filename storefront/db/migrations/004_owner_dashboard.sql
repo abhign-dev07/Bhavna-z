@@ -1,0 +1,28 @@
+CREATE TABLE shop_owner(singleton boolean PRIMARY KEY CHECK(singleton), password_hash text NOT NULL);
+CREATE TABLE owner_sessions(token_hash text PRIMARY KEY, expires_at timestamptz NOT NULL);
+CREATE TABLE shop_media(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), mime text NOT NULL, bytes bytea NOT NULL);
+CREATE TABLE categories(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),name text UNIQUE NOT NULL,description text NOT NULL DEFAULT '', image text,display_order int NOT NULL DEFAULT 0);
+CREATE TABLE collections(LIKE categories INCLUDING ALL);
+INSERT INTO categories(name,display_order) SELECT category,min(display_order) FROM garments GROUP BY category;
+INSERT INTO collections(name,display_order) VALUES ('New Arrivals',1),('Trending',2),('Bestsellers',3),('Festive Wear',4);
+INSERT INTO collections(name) SELECT DISTINCT unnest(collections) FROM garments ON CONFLICT DO NOTHING;
+ALTER TABLE garments ADD FOREIGN KEY(category) REFERENCES categories(name) ON UPDATE CASCADE;
+ALTER TABLE garments ADD published boolean NOT NULL DEFAULT true, ADD image text, ADD gallery text[] NOT NULL DEFAULT '{}', ADD video text, ADD fabric text NOT NULL DEFAULT '', ADD care text NOT NULL DEFAULT '', ADD other_info text NOT NULL DEFAULT '';
+UPDATE garments SET image='/'||slug||'.jpg';
+UPDATE garments SET fabric=CASE slug WHEN 'gul' THEN 'Embroidered fabric with a sheer dupatta.' WHEN 'noor' THEN 'Woven saree with gold zari detailing.' WHEN 'tara' THEN 'Floral cotton kurta fabric.' END,
+care=CASE slug WHEN 'tara' THEN 'Gentle cold wash with similar colours; dry in shade.' ELSE 'Professional cleaning recommended.' END WHERE is_sample AND slug IN ('gul','noor','tara');
+CREATE TABLE variants(product text REFERENCES garments ON DELETE CASCADE,size text NOT NULL,colour text NOT NULL,stock int NOT NULL CHECK(stock>=0),PRIMARY KEY(product,size,colour));
+INSERT INTO variants SELECT slug,s,colour,0 FROM garments CROSS JOIN LATERAL unnest(CASE WHEN category='Saree' THEN ARRAY['One size'] ELSE ARRAY['XS','S','M','L','XL','XXL'] END) s;
+CREATE TABLE banners(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),heading text NOT NULL,description text NOT NULL,button text NOT NULL,destination text NOT NULL,image text NOT NULL,enabled boolean NOT NULL DEFAULT false);
+CREATE UNIQUE INDEX one_banner ON banners(enabled) WHERE enabled;
+INSERT INTO banners(heading,description,button,destination,image,enabled) VALUES ('Maroon & gold.','Embroidered florals and flowing silhouettes for the season’s gatherings.','Explore festive wear','/shop?collection=Festive%20Wear','/gul.jpg',true);
+CREATE TABLE home_sections(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),heading text NOT NULL,description text NOT NULL DEFAULT '',display_order int NOT NULL,enabled boolean NOT NULL DEFAULT true,kind text NOT NULL CHECK(kind IN ('products','custom')));
+CREATE TABLE section_products(section_id uuid REFERENCES home_sections ON DELETE CASCADE,product text REFERENCES garments ON DELETE CASCADE,PRIMARY KEY(section_id,product));
+INSERT INTO home_sections(heading,display_order,kind) SELECT name,display_order,'products' FROM collections;
+INSERT INTO section_products SELECT h.id,g.slug FROM home_sections h JOIN garments g ON h.heading=ANY(g.collections);
+INSERT INTO home_sections(heading,description,display_order,kind) VALUES ('From your sketch to your silhouette.','Share a reference, choose your fabric and shape an outfit around your measurements.',10,'custom');
+CREATE TABLE promotions(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),heading text NOT NULL,description text NOT NULL,percent int NOT NULL CHECK(percent BETWEEN 1 AND 100),eligible text NOT NULL CHECK(eligible IN ('first','everyone')),scope text NOT NULL CHECK(scope IN ('regular','custom','both')),starts date,ends date,enabled boolean NOT NULL DEFAULT false,CHECK(ends>=starts));
+CREATE UNIQUE INDEX one_promotion ON promotions(enabled) WHERE enabled;
+INSERT INTO promotions(heading,description,percent,eligible,scope,enabled) SELECT 'First-order offer','Applied automatically at checkout',welcome_discount_percent,'first','both',true FROM storefront_settings WHERE welcome_discount_percent IS NOT NULL;
+ALTER TABLE storefront_settings DROP COLUMN welcome_discount_percent, ADD delivery_charge int CHECK(delivery_charge>=0), ADD free_threshold int CHECK(free_threshold>=0);
+CREATE TABLE site_copy(page text PRIMARY KEY, body text NOT NULL);

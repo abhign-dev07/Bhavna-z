@@ -1,0 +1,15 @@
+import './theme.css';
+import { connection } from 'next/server';
+import { query } from '../lib/database.mjs';
+import { HeaderNav } from '../lib/header-nav';
+import { Flower } from '../lib/store';
+export const metadata = { title: {default:"Bhavna'z | Handmade Indian womenswear",template:"%s | Bhavna'z"}, description:"Discover handmade Indian womenswear and made-to-measure outfits by Bhavna’z." };
+function Brand(){return <a className="brand" href="/" aria-label="Bhavna’z home"><Flower/>Bhavna’z</a>}
+export default async function Layout({children}) {
+  await connection();
+  const categories = await query('SELECT name AS category FROM categories WHERE enabled ORDER BY display_order,name');
+  return <html lang="en"><body><a className="skip" href="#main">Skip to content</a><header className="mast"><Brand/><HeaderNav categories={categories.map(row => row.category)}/><div className="mast-tools"><a className="account-nav" href="/account">My Account</a><a className="search-icon" href="/shop#search" aria-label="Search garments"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 5 5"/></svg></a></div></header><main id="main">{children}</main><footer><div><Brand/><p>Handmade Indian womenswear</p></div><nav aria-label="Customer care"><a href="/about">About us</a><a href="/contact">Contact us</a><a href="/faqs">FAQs</a><a href="/policies">Shipping & returns</a></nav><small>Local preview · Sample garments and imagery</small></footer></body></html>;
+}
+
+
+
