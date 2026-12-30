@@ -56,7 +56,8 @@ export function originFor(request){
   const url=new URL(request.url);
   const configured=process.env.AUTH_ORIGIN;
   if(configured)return new URL(configured).origin;
-  const host=request.headers.get('host')||url.host;
+  const host=request.headers.get('x-forwarded-host')||request.headers.get('host')||url.host;
+  if(process.env.VERCEL==='1'&&/^[a-z0-9-]+\.vercel\.app$/i.test(host))return 'https://'+host;
   requireValue(/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host),'Authentication origin is not configured.');
   return url.protocol+'//'+host;
 }
