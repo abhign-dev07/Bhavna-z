@@ -1,0 +1,10 @@
+{
+  "name": "bhavnaz",
+  "private": true,
+  "scripts": {
+    "dev": "npm --prefix storefront run dev",
+    "build": "npm --prefix storefront run build",
+    "start": "npm --prefix storefront run start",
+    "db:setup": "npm --prefix storefront run db:setup"
+  }
+}

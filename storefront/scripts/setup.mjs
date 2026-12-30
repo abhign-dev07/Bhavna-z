@@ -1,11 +1,11 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import pg from 'pg';
-import { connectionString } from '../lib/connection.mjs';
+import { connectionString, sslConfig } from '../lib/connection.mjs';
 import { backup, ensureDailyLocalBackup } from './backup.mjs';
 
 const url = await connectionString();
-const client = new pg.Client({connectionString:url,connectionTimeoutMillis:5000});
+const client = new pg.Client({ connectionString: url, ssl: sslConfig(url), connectionTimeoutMillis: 10000 });
 await client.connect();
 try {
   await client.query('SELECT pg_advisory_lock(812377015)');
@@ -22,7 +22,7 @@ try {
   }
   if (applied.length > files.length) throw Error('Database schema is newer than this application.');
   const populated = (await client.query("SELECT EXISTS(SELECT FROM pg_tables WHERE schemaname='public') AS value")).rows[0].value;
-  if (pending.length && populated) await backup(url);
+  if (!process.env.DATABASE_URL && pending.length && populated) await backup(url);
   await client.query('BEGIN');
   await client.query('CREATE TABLE IF NOT EXISTS public.schema_migrations(version text PRIMARY KEY, checksum text NOT NULL, applied_at timestamptz NOT NULL DEFAULT now())');
   for (const {file,sql,checksum} of pending) {

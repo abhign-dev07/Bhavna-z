@@ -1,8 +1,15 @@
 import pg from 'pg';
-import { connectionString } from './connection.mjs';
+import { connectionString, sslConfig } from './connection.mjs';
 
 async function openPool() {
-  const pool = new pg.Pool({ connectionString: await connectionString(), connectionTimeoutMillis: 5000 });
+  const url = await connectionString();
+  const pool = new pg.Pool({
+    connectionString: url,
+    ssl: sslConfig(url),
+    connectionTimeoutMillis: 10000,
+    idleTimeoutMillis: 30000,
+    max: process.env.VERCEL ? 5 : 10,
+  });
   pool.on('error', error => console.error('Idle PostgreSQL connection failed', error.code));
   return pool;
 }
