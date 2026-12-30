@@ -1,4 +1,5 @@
 import {NextResponse} from 'next/server';
+import {revalidatePath} from 'next/cache';
 import {query,transaction} from '../../../../lib/database.mjs';
 import {originFor,cookieOptions,randomToken,digest,matches,limit,InputError} from '../../../../lib/auth/core.mjs';
 import {isOwner,ownerKey} from '../../../../lib/admin/security.mjs';
@@ -36,7 +37,7 @@ export async function POST(req,{params}){
      await query('DELETE FROM owner_sessions WHERE token_hash=$1',[digest(token)]);
      const res=back('Signed out.');res.cookies.set(ownerKey,'',cookieOptions(origin,0));return res;
    }
-   await transaction(db=>manage(db,type,f));if(type==='products'&&f.has('visibility'))return back(f.get('visibility')==='publish'?'Published. This product is visible in Shop All.':'Draft saved. Only the owner can see this product.');
+   await transaction(db=>manage(db,type,f));revalidatePath('/','layout');if(type==='products'&&f.has('visibility'))return back(f.get('visibility')==='publish'?'Published. This product is visible in Shop All.':'Draft saved. Only the owner can see this product.');
    return back('Changes saved.');
  }catch(e){
    const messages={'23503':'This entry is in use or no longer available. Reassign its products first.','23505':'That name or size-colour combination already exists.','23514':'A value is outside its allowed range.','22007':'Enter a valid date.','22008':'Enter a valid date.'};

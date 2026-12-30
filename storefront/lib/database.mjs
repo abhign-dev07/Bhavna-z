@@ -7,8 +7,8 @@ async function openPool() {
     connectionString: url,
     ssl: sslConfig(url),
     connectionTimeoutMillis: 10000,
-    idleTimeoutMillis: 30000,
-    max: process.env.VERCEL ? 5 : 10,
+    idleTimeoutMillis: 10000,
+    max: process.env.VERCEL ? 1 : 5,
   });
   pool.on('error', error => console.error('Idle PostgreSQL connection failed', error.code));
   return pool;
