@@ -5,7 +5,12 @@ import {isOwner,ownerKey} from '../../../../lib/admin/security.mjs';
 import {manage} from '../../../../lib/admin/manage.mjs';
 export async function POST(req,{params}){
  const {type}=await params;
- const origin=originFor(req);
+ let origin;
+ try{
+  origin=originFor(req);
+ }catch(e){
+  return new Response(e.message||'Authentication origin is not configured.',{status:500});
+ }
  if(req.headers.get('origin')!==origin)return new Response('Origin check failed',{status:403});
  const token=req.cookies.get(ownerKey)?.value;
  if(type!=='login'&&!(await isOwner(token)))return new Response('Owner access required',{status:403});
