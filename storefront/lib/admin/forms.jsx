@@ -53,7 +53,10 @@ export async function AdminSection({tab}){
  case 'homepage':return <><Banners rows={await query('SELECT * FROM banners ORDER BY enabled DESC,heading')}/><Sections products={await query('SELECT slug,name FROM garments ORDER BY display_order,name')} rows={await query('SELECT h.*,ARRAY(SELECT product FROM section_products WHERE section_id=h.id) AS products FROM home_sections h ORDER BY display_order,heading')}/></>;
  case 'promotions':return <Promotions rows={await query('SELECT p.*,starts::text AS starts,ends::text AS ends FROM promotions p ORDER BY enabled DESC,heading')}/>;
  case 'settings':return <Settings/>;
- case 'orders':return <p>Orders will appear here when order placement opens.</p>;
+ case 'orders':{
+  const orders=await query('SELECT id,order_number,customer_name,customer_phone,status,payment_method,payment_status,total_rupees,created_at FROM orders ORDER BY created_at DESC');
+  return orders.length===0?<p>No orders yet.</p>:<div className="owner-list">{orders.map(o=><form key={o.id} method="post" action="/admin/actions/orders" className="owner-form" style={{borderBottom:'1px solid var(--gold)',paddingBottom:'16px'}}><input type="hidden" name="id" value={o.id}/><p><strong><a className="text-link" href={'/orders/'+o.order_number}>{o.order_number}</a></strong> · {o.customer_name} ({o.customer_phone}) · ₹{Number(o.total_rupees).toLocaleString('en-IN')} · {o.payment_method==='cod'?'COD':`Razorpay (${o.payment_status})`}</p><label>Status <select name="status" defaultValue={o.status}>{['Placed','Confirmed','Shipped','Delivered','Cancelled'].map(s=><option key={s} value={s}>{s}</option>)}</select></label><button>Update status</button></form>)}</div>;
+ }
  default:{
   const [counts]=await query('SELECT (SELECT count(*) FROM garments WHERE published) AS published,(SELECT count(*) FROM garments WHERE NOT published) AS drafts,(SELECT count(*) FROM variants WHERE stock=0) AS unavailable');
   return <div className="owner-stats">{[['Published products',counts.published,'products'],['Draft products',counts.drafts,'products'],['Out-of-stock variants',counts.unavailable,'inventory']].map(([name,count,path])=><a key={name} href={'/admin/'+path}><strong>{count}</strong>{name}</a>)}</div>;

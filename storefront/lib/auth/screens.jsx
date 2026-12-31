@@ -14,10 +14,13 @@ const newPassword=<Field label="New password (12–128 characters)" name="passwo
 function Form({action,button,children}){return <form className="account-form" method="post" action={'/auth/'+action}>{children}<button>{button}</button></form>}
 function GoogleButton(){return <><form action="/auth/google" method="post"><button disabled={!googleReady()}>Continue with Google</button></form>{!googleReady()&&<small>Google sign-in awaits provider configuration.</small>}</>}
 async function Account({user}){
- const [address={}]=await query('SELECT street,locality,region,postal_code,country FROM customer_addresses WHERE customer_id=$1',[user.id]);
+ const [[address={}],orders]=await Promise.all([
+  query('SELECT street,locality,region,postal_code,country FROM customer_addresses WHERE customer_id=$1',[user.id]),
+  query('SELECT order_number,status,payment_method,payment_status,total_rupees,created_at FROM orders WHERE customer_id=$1 ORDER BY created_at DESC',[user.id])
+ ]);
  return <div className="account-grid"><section><h2>Profile</h2><Form action="name" button="Save name"><Field label="Name" name="name" value={user.name} autoComplete="name"/></Form><Form action="email" button="Verify email"><Field label="Email address" type="email" name="email" value={user.email} maxLength={254} autoComplete="email"/></Form><Form action="mobile" button="Verify phone"><Field label="Phone number with country code" name="phone" type="tel" value={user.phone} autoComplete="tel"/></Form></section><section><h2>Saved delivery address</h2><p>Keep one delivery address on file. Saving changes replaces the previous address.</p><Form action="address" button="Save delivery address">{[
  ['Street address','street','street-address',240],['City or locality','locality','address-level2',100],['State or region','region','address-level1',100],['Postal code','postal_code','postal-code',100],['Country','country','country-name',100]
- ].map(([label,name,auto,max])=><Field key={name} label={label} name={name} autoComplete={auto} maxLength={max} value={address[name]}/>)}</Form></section><Form action="logout" button="Sign out"/></div>;
+ ].map(([label,name,auto,max])=><Field key={name} label={label} name={name} autoComplete={auto} maxLength={max} value={address[name]}/>)}</Form></section><section><h2>Your orders</h2>{orders.length===0?<p>No orders yet.</p>:orders.map(o=><p key={o.order_number}><a className="text-link" href={'/orders/'+o.order_number}>{o.order_number}</a> · {o.status} · ₹{Number(o.total_rupees).toLocaleString('en-IN')} ({o.payment_method==='cod'?'COD':o.payment_status})</p>)}</section><Form action="logout" button="Sign out"/></div>;
 }
 export async function AuthScreen({page,searchParams}){
  const jar=await cookies();

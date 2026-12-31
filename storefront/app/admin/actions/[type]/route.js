@@ -15,7 +15,7 @@ export async function POST(req,{params}){
  if(req.headers.get('origin')!==origin)return new Response('Origin check failed',{status:403});
  const token=req.cookies.get(ownerKey)?.value;
  if(type!=='login'&&!(await isOwner(token)))return new Response('Owner access required',{status:403});
- const dest={login:'login',logout:'login',products:'products',inventory:'inventory',categories:'categories',collections:'collections',sections:'homepage',banners:'homepage',promotions:'promotions',settings:'settings'}[type];
+ const dest={login:'login',logout:'login',products:'products',inventory:'inventory',categories:'categories',collections:'collections',sections:'homepage',banners:'homepage',promotions:'promotions',orders:'orders',settings:'settings'}[type];
  if(!dest)return new Response(null,{status:404});
  function back(message,path='/admin/'+dest){
    const url=new URL(path,origin);

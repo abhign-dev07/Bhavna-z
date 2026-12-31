@@ -69,6 +69,13 @@ async function taxonomy(db,table,id,f){
  if(table==='collections'&&old&&old.name!==name)await db.query('UPDATE garments SET collections=array_replace(collections,$1,$2) WHERE $1=ANY(collections)',[old.name,name]);
 }
 export async function manage(db,type,f){
+ if(type==='orders'){
+  const id=String(f.get('id')||'').trim();
+  const status=String(f.get('status')||'').trim();
+  if(!['Placed','Confirmed','Shipped','Delivered','Cancelled'].includes(status))throw new InputError('Invalid order status.');
+  await db.query('UPDATE orders SET status=$1, updated_at=now() WHERE id=$2',[status,id]);
+  return;
+ }
  await db.query('SELECT pg_advisory_xact_lock(54119924)');
  const id=text(f,'id');
  if(f.get('operation')==='delete')return remove(db,type,id,f);
